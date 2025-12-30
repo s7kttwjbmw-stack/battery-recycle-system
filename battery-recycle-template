@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔋 电池回收智能决策系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .navbar-brand { font-weight: bold; }
+        .card { border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .tab-content { padding-top: 20px; }
+        .metric-card { text-align: center; padding: 20px; border-radius: 10px; margin-bottom: 15px; }
+        .metric-value { font-size: 2rem; font-weight: bold; }
+        .metric-label { color: #6c757d; }
+        .status-good { color: #28a745; }
+        .status-fair { color: #ffc107; }
+        .status-poor { color: #dc3545; }
+        .route-card { border-left: 5px solid #007bff; padding-left: 15px; }
+        .log-entry { border-bottom: 1px solid #eee; padding: 10px 0; }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">🔋 电池回收智能决策系统</span>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- 选项卡 -->
+        <ul class="nav nav-tabs" id="myTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home" type="button">📊 电池健康评估</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button">🗺️ 智能路径规划</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button">📈 系统监控面板</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            <!-- 电池健康评估 -->
+            <div class="tab-pane fade show active" id="home" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>电池信息输入</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">电池编号</label>
+                                    <input type="text" class="form-control" id="batteryId" value="BAT-2024-001">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">电池类型</label>
+                                    <select class="form-select" id="batteryType">
+                                        <option>三元锂电</option>
+                                        <option>磷酸铁锂</option>
+                                        <option>钴酸锂</option>
+                                    </select>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label">循环次数: <span id="cycleCountValue">500</span></label>
+                                        <input type="range" class="form-range" min="100" max="2000" value="500" id="cycleCount">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">使用时间(月): <span id="ageMonthsValue">24</span></label>
+                                        <input type="range" class="form-range" min="12" max="72" value="24" id="ageMonths">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>使用情况</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">平均充电深度: <span id="chargeDepthValue">70</span>%</label>
+                                    <input type="range" class="form-range" min="20" max="90" value="70" id="chargeDepth">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">高温工况占比: <span id="tempRatioValue">10</span>%</label>
+                                    <input type="range" class="form-range" min="0" max="30" value="10" id="tempRatio">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">电压一致性: <span id="voltageValue">0.98</span></label>
+                                    <input type="range" class="form-range" min="0.90" max="1.00" step="0.01" value="0.98" id="voltage">
+                                </div>
+                                <button class="btn btn-primary w-100" onclick="evaluateBattery()">🚀 开始评估</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 评估结果 -->
+                <div id="evaluationResult" style="display: none;">
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h5>评估完成！</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-3">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value" id="sohValue">85.5%</div>
+                                                <div class="metric-label">健康度(SOH)</div>
+                                                <div class="progress mt-2">
+                                                    <div class="progress-bar" id="sohBar" style="width: 85.5%"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value" id="statusValue">良好</div>
+                                                <div class="metric-label">电池状态</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value" id="valueRange">¥1,500-2,000</div>
+                                                <div class="metric-label">残值评估</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value" id="suggestedUse">储能系统</div>
+                                                <div class="metric-label">建议用途</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 智能路径规划 -->
+            <div class="tab-pane fade" id="profile" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>📋 今日回收任务</h5>
+                            </div>
+                            <div class="card-body">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>任务ID</th>
+                                            <th>地点</th>
+                                            <th>电池数量</th>
+                                            <th>预估价值</th>
+                                            <th>优先级</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="taskTable">
+                                        <tr>
+                                            <td>T001</td>
+                                            <td>浦东新区张江路</td>
+                                            <td>2</td>
+                                            <td>¥2,800</td>
+                                            <td><span class="badge bg-danger">高</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>T002</td>
+                                            <td>徐汇区漕河泾</td>
+                                            <td>1</td>
+                                            <td>¥1,500</td>
+                                            <td><span class="badge bg-warning">中</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>T003</td>
+                                            <td>闵行区虹桥</td>
+                                            <td>3</td>
+                                            <td>¥4,200</td>
+                                            <td><span class="badge bg-danger">高</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>T004</td>
+                                            <td>松江区大学城</td>
+                                            <td>2</td>
+                                            <td>¥3,000</td>
+                                            <td><span class="badge bg-warning">中</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td>T005</td>
+                                            <td>青浦区工业园区</td>
+                                            <td>4</td>
+                                            <td>¥5,600</td>
+                                            <td><span class="badge bg-danger">高</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="row mt-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">车辆1容量(电池数)</label>
+                                        <input type="number" class="form-control" id="vehicle1" value="10">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">车辆2容量(电池数)</label>
+                                        <input type="number" class="form-control" id="vehicle2" value="10">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">车辆3容量(电池数)</label>
+                                        <input type="number" class="form-control" id="vehicle3" value="10">
+                                    </div>
+                                </div>
+                                <button class="btn btn-success w-100 mt-4" onclick="optimizeRoute()">🗺️ 开始智能规划</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 优化结果 -->
+                <div id="optimizationResult" style="display: none;">
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header bg-info text-white">
+                                    <h5>✅ 路径规划完成！</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center mb-4">
+                                        <div class="col-md-4">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value">¥17,100</div>
+                                                <div class="metric-label">总回收价值</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value">142.5 km</div>
+                                                <div class="metric-label">总行驶距离</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="metric-card bg-light">
+                                                <div class="metric-value">¥568</div>
+                                                <div class="metric-label">预估成本</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <h5>📍 优化路线图</h5>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="card route-card">
+                                                <div class="card-body">
+                                                    <h6>车辆1</h6>
+                                                    <p><strong>路线：</strong>仓库 → 浦东张江路 → 闵行虹桥 → 储能工厂</p>
+                                                    <p><strong>距离：</strong>62.3 km</p>
+                                                    <p><strong>载重：</strong>5/10</p>
+                                                    <p><strong>价值：</strong>¥7,000</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card route-card">
+                                                <div class="card-body">
+                                                    <h6>车辆2</h6>
+                                                    <p><strong>路线：</strong>仓库 → 徐汇漕河泾 → 松江大学城 → 拆解中心</p>
+                                                    <p><strong>距离：</strong>48.2 km</p>
+                                                    <p><strong>载重：</strong>3/10</p>
+                                                    <p><strong>价值：</strong>¥4,500</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card route-card">
+                                                <div class="card-body">
+                                                    <h6>车辆3</h6>
+                                                    <p><strong>路线：</strong>仓库 → 青浦工业园区 → 再制造厂</p>
+                                                    <p><strong>距离：</strong>32.0 km</p>
+                                                    <p><strong>载重：</strong>4/10</p>
+                                                    <p><strong>价值：</strong>¥5,600</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统监控面板 -->
+            <div class="tab-pane fade" id="contact" role="tabpanel">
+                <div class="row mt-4">
+                    <div class="col-md-3">
+                        <div class="metric-card bg-white">
+                            <div class="metric-value">156</div>
+                            <div class="metric-label">运营天数</div>
+                            <small class="text-success">+1</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card bg-white">
+                            <div class="metric-value">¥125,800</div>
+                            <div class="metric-label">本月收入</div>
+                            <small class="text-success">+12.5%</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card bg-white">
+                            <div class="metric-value">3/3</div>
+                            <div class="metric-label">车辆在线</div>
+                            <small class="text-success">100%</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="metric-card bg-white">
+                            <div class="metric-value">96.5%</div>
+                            <div class="metric-label">客户满意度</div>
+                            <small class="text-success">+2.1%</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>📈 月度回收趋势</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>📊 电池健康度分布</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="healthChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5>📝 今日活动日志</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="log-entry">
+                                    <strong>09:30</strong> - 系统启动自检完成 <span class="badge bg-success">✅</span>
+                                </div>
+                                <div class="log-entry">
+                                    <strong>10:15</strong> - 电池BAT-2024-011评估完成，SOH=82.5% <span class="badge bg-info">🔬</span>
+                                </div>
+                                <div class="log-entry">
+                                    <strong>11:45</strong> - 路径优化计算完成，节省成本23% <span class="badge bg-primary">🗺️</span>
+                                </div>
+                                <div class="log-entry">
+                                    <strong>13:20</strong> - 新增3个回收任务 <span class="badge bg-warning">📋</span>
+                                </div>
+                                <div class="log-entry">
+                                    <strong>14:50</strong> - 车辆2完成当日任务，返回仓库 <span class="badge bg-secondary">🚚</span>
+                                </div>
+                                <div class="log-entry">
+                                    <strong>15:30</strong> - 生成当日运营报告 <span class="badge bg-dark">📊</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 更新滑块值显示
+        document.getElementById('cycleCount').addEventListener('input', function(e) {
+            document.getElementById('cycleCountValue').textContent = e.target.value;
+        });
+        document.getElementById('ageMonths').addEventListener('input', function(e) {
+            document.getElementById('ageMonthsValue').textContent = e.target.value;
+        });
+        document.getElementById('chargeDepth').addEventListener('input', function(e) {
+            document.getElementById('chargeDepthValue').textContent = e.target.value;
+        });
+        document.getElementById('tempRatio').addEventListener('input', function(e) {
+            document.getElementById('tempRatioValue').textContent = e.target.value;
+        });
+        document.getElementById('voltage').addEventListener('input', function(e) {
+            document.getElementById('voltageValue').textContent = e.target.value;
+        });
+
+        // 评估电池健康度
+        function evaluateBattery() {
+            // 模拟计算
+            const cycleCount = parseInt(document.getElementById('cycleCount').value);
+            const chargeDepth = parseInt(document.getElementById('chargeDepth').value);
+            const tempRatio = parseInt(document.getElementById('tempRatio').value);
+            const voltage = parseFloat(document.getElementById('voltage').value);
+            const ageMonths = parseInt(document.getElementById('ageMonths').value);
+
+            // 模拟SOH计算
+            let soh = 100 - 0.01*cycleCount + 0.5*(1-chargeDepth/100)*100 + tempRatio*0.2 + (1-voltage)*10 + ageMonths*0.1;
+            soh = Math.max(40, soh).toFixed(1);
+
+            let status, statusClass, valueRange, suggestedUse;
+            if (soh >= 80) {
+                status = '良好';
+                statusClass = 'status-good';
+                valueRange = '¥1,500-2,000';
+                suggestedUse = '储能系统、低速电动车';
+            } else if (soh >= 60) {
+                status = '一般';
+                statusClass = 'status-fair';
+                valueRange = '¥800-1,500';
+                suggestedUse = '家庭储能、备用电源';
+            } else {
+                status = '较差';
+                statusClass = 'status-poor';
+                valueRange = '¥200-800';
+                suggestedUse = '拆解回收、原材料提取';
+            }
+
+            // 更新显示
+            document.getElementById('sohValue').textContent = soh + '%';
+            document.getElementById('sohBar').style.width = soh + '%';
+            document.getElementById('statusValue').textContent = status;
+            document.getElementById('statusValue').className = 'metric-value ' + statusClass;
+            document.getElementById('valueRange').textContent = valueRange;
+            document.getElementById('suggestedUse').textContent = suggestedUse;
+
+            // 显示结果
+            document.getElementById('evaluationResult').style.display = 'block';
+        }
+
+        // 路径规划
+        function optimizeRoute() {
+            document.getElementById('optimizationResult').style.display = 'block';
+        }
+
+        // 图表初始化
+        window.onload = function() {
+            // 趋势图表
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+                    datasets: [{
+                        label: '回收数量',
+                        data: [120, 135, 158, 142, 180, 210],
+                        borderColor: '#007bff',
+                        backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: false }
+                    }
+                }
+            });
+
+            // 健康度分布图表
+            const healthCtx = document.getElementById('healthChart').getContext('2d');
+            new Chart(healthCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['优秀(≥80%)', '良好(60-80%)', '较差(<60%)'],
+                    datasets: [{
+                        data: [85, 42, 13],
+                        backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        };
+    </script>
+</body>
+</html>
